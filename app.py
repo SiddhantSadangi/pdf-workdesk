@@ -224,14 +224,14 @@ try:
             )
 
             with PdfWriter() as writer:
-                for page in reader.pages:
+                for source_page in reader.pages:
+                    page = writer.add_page(source_page)
                     page.scale_to(
                         width=getattr(PaperSize, new_size).width,
                         height=getattr(PaperSize, new_size).height,
                     )
                     op = Transformation().scale(sx=scale_content, sy=scale_content)
                     page.add_transformation(op)
-                    writer.add_page(page)
 
                 # TODO: Write to byte_stream
                 writer.write("scaled.pdf")
