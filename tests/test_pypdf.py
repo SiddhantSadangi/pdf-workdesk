@@ -7,7 +7,9 @@ from importlib.metadata import version
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+import streamlit as st
 from packaging.requirements import Requirement
 from pypdf import PaperSize, PdfReader
 from reportlab.pdfbase import pdfmetrics
@@ -42,6 +44,7 @@ class PypdfTests(unittest.TestCase):
         for old in ("6.21.4", "7.0.0", "7.1.1", "7.4.1"):
             self.assertNotIn(old, requirement.specifier)
         self.assertIn("7.4.2", requirement.specifier)
+        self.assertIn("7.4.3", requirement.specifier)  # Allow future patch releases.
         self.assertNotIn("8.0.0", requirement.specifier)
         self.assertIn(version("pypdf"), requirement.specifier)
 
@@ -65,10 +68,16 @@ class PypdfTests(unittest.TestCase):
             size = next(s for s in app.selectbox if s.label == "New size")
             size.select("A5")
             scale = next(s for s in app.slider if s.label == "Scale content")
-            scale.set_value(0.5).run()
+            with patch.object(st, "download_button", wraps=st.download_button) as download:
+                scale.set_value(0.5).run()
             self.assertFalse(app.exception)
             self.assertFalse(app.error, [e.value for e in app.error])
-            pages = PdfReader("scaled.pdf").pages
+            self.assertFalse(Path("scaled.pdf").exists())
+            scaled = next(
+                call.kwargs["data"] for call in download.call_args_list
+                if "Download scaled PDF" in call.args[0]
+            )
+            pages = PdfReader(BytesIO(scaled)).pages
             self.assertEqual(len(pages), 2)
             for number, page in enumerate(pages, 1):
                 self.assertEqual(
