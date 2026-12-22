@@ -38,9 +38,12 @@ def select_pages(container, key: str):
 
 @st.cache_data
 def image_to_pdf(stamp_img: Union[Path, str]) -> PdfReader:
-    img = Image.open(stamp_img)
     img_as_pdf = BytesIO()
-    img.save(img_as_pdf, "pdf")
+    with Image.open(stamp_img) as img:
+        # PDF output doesn't support signed integer pixels. Reject before decoding.
+        if img.mode == "I":
+            raise ValueError("Unsupported stamp image mode I")
+        img.save(img_as_pdf, "pdf")
     return PdfReader(img_as_pdf)
 
 
@@ -518,8 +521,7 @@ def merge_watermark_into_pdf(pdf: bytes, watermark: BytesIO) -> bytes:
     watermark_reader = PdfReader(watermark)
     watermark_page = watermark_reader.pages[0]
     for page in reader.pages:
-        page.merge_page(watermark_page)
-        writer.add_page(page)
+        writer.add_page(page).merge_page(watermark_page)
     with BytesIO() as fp:
         writer.write(fp)
         fp.seek(0)

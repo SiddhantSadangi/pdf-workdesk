@@ -223,29 +223,28 @@ try:
                 format="%fx",
             )
 
-            with PdfWriter() as writer:
-                for page in reader.pages:
+            with PdfWriter() as writer, BytesIO() as output:
+                for source_page in reader.pages:
+                    page = writer.add_page(source_page)
                     page.scale_to(
                         width=getattr(PaperSize, new_size).width,
                         height=getattr(PaperSize, new_size).height,
                     )
                     op = Transformation().scale(sx=scale_content, sy=scale_content)
                     page.add_transformation(op)
-                    writer.add_page(page)
 
-                # TODO: Write to byte_stream
-                writer.write("scaled.pdf")
+                writer.write(output)
+                scaled_pdf = output.getvalue()
 
-                with open("scaled.pdf", "rb") as f:
-                    st.caption("Content scaling preview")
-                    st.pdf(f.read(), height=250)
-                    st.download_button(
-                        "📥 Download scaled PDF",
-                        data=f,
-                        mime="application/pdf",
-                        file_name=f"{session_state['name'].rsplit('.')[0]}_scaled_{new_size}_{scale_content}x.pdf",
-                        use_container_width=True,
-                    )
+            st.caption("Content scaling preview")
+            st.pdf(scaled_pdf, height=250)
+            st.download_button(
+                "📥 Download scaled PDF",
+                data=scaled_pdf,
+                mime="application/pdf",
+                file_name=f"{session_state['name'].rsplit('.')[0]}_scaled_{new_size}_{scale_content}x.pdf",
+                use_container_width=True,
+            )
 
         with lcol.expander("➕ Merge PDFs"):
             # TODO: Add password back to converted PDF if original was protected

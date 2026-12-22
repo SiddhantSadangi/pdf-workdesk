@@ -1,8 +1,9 @@
 pandas<=3.0.0
 pdf2docx<=1.0.0
 pdfplumber<=1.0.0
-Pillow<=13.0.0
-pypdf<=7.0.0
+# GHSA-rr9w-vmjp-9cg9 affects 13.0.0. Raise the floor once a fix ships.
+Pillow>=13.0.0,<14
+pypdf>=7.4.2,<8
 reportlab<=5.0.0
 Requests<=3.0.0
 st_social_media_links<=1.0.0
